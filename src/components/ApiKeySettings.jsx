@@ -1,0 +1,10 @@
+import { Eye, EyeOff, KeyRound, LockKeyhole, Save, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+
+export function ApiKeySettings({ apiKeys, status, error, onChange, onSave, onClear, onReset }) {
+  const [visible, setVisible] = useState({ openai: false, gemini: false })
+  const toggleVisibility = (provider) => setVisible((current) => ({ ...current, [provider]: !current[provider] }))
+  const renderKeyField = (provider, label, placeholder) => <label className="api-field"><span>{label}</span><div className="api-input-wrap"><input type={visible[provider] ? 'text' : 'password'} value={apiKeys[provider]} onChange={(event) => onChange(provider, event.target.value)} placeholder={placeholder} autoComplete="off" /><button type="button" className="visibility-btn" onClick={() => toggleVisibility(provider)} aria-label={`${label} ${visible[provider] ? '숨기기' : '보기'}`} title={visible[provider] ? '키 숨기기' : '키 보기'}>{visible[provider] ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
+
+  return <section className="panel api-panel"><div className="api-panel-head"><div className="section-heading"><div className="step api-step"><KeyRound size={15} /></div><div><h2>AI API 키 설정</h2><p>키는 현재 브라우저 탭의 세션에만 저장됩니다.</p></div></div><div className="session-note"><LockKeyhole size={13} /> 탭을 닫으면 삭제</div></div><div className="api-fields">{renderKeyField('openai', 'OpenAI API 키', 'sk-...')}{renderKeyField('gemini', 'Gemini API 키', 'AIza...')}</div><div className="api-actions"><div className={`save-status ${status === 'saved' ? 'saved' : ''}`}>{status === 'saved' ? '✓ 세션에 안전하게 저장됨' : '키 입력 후 세션 저장을 눌러주세요.'}</div>{error && <div className="api-error" role="alert">{error}</div>}<div className="api-buttons"><button type="button" className="text-btn" onClick={onReset}>입력·결과 리셋</button><button type="button" className="outline-btn" onClick={onSave}><Save size={14} /> 세션 저장</button><button type="button" className="danger-btn" onClick={onClear}><Trash2 size={14} /> 세션 비우기</button></div></div></section>
+}

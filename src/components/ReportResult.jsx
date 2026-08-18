@@ -1,0 +1,13 @@
+import { Clipboard, Download, RotateCcw } from 'lucide-react'
+
+export function ReportResult({ report, onReset, onSelectTitle }) {
+  return <section className="panel result-panel"><div className="result-head"><div className="section-heading"><div className="step result-step">02</div><div><h2>생성 결과</h2><p>{report ? '입력한 조건으로 만든 예시 초안입니다.' : '왼쪽에서 조건을 설정하고 초안을 생성해 보세요.'}</p></div></div><div className={`result-state ${report ? 'complete' : ''}`}><span /> {report ? '생성 완료' : '대기 중'}</div></div>
+    {report ? <div className="report-content"><div className="title-suggestions"><div className="suggestion-label">✦ 추천 제목 <span>원하는 제목을 선택하세요</span></div><div className="suggestion-list">{report.titleSuggestions.map((title) => <button type="button" key={title} className={`suggestion-chip ${report.title === title ? 'selected' : ''}`} onClick={() => onSelectTitle(title)}>{title}</button>)}</div></div><div className="report-title-row"><div><div className="eyebrow">DRAFT REPORT · 2026. 08. 18</div><h1>{report.title}</h1></div><button className="icon-btn" title="복사"><Clipboard size={17} /></button></div><p className="report-summary">{report.summary}</p>{report.sections.map((section) => <article className="report-section" key={section.title}><span className="section-number">ㅇ</span><div><h3>{section.title}</h3><div className="report-bullets">{section.body.map((bullet) => <p key={bullet}>- {bullet}</p>)}</div></div></article>)}<SourceList sources={report.sources} /><div className="report-meta">{report.meta}</div><div className="result-actions"><button className="secondary-btn" onClick={onReset}><RotateCcw size={16} /> 다시 작성</button><button className="secondary-btn"><Download size={16} /> 내보내기</button></div></div> : <div className="empty-state"><div className="empty-icon"><FileIcon /></div><h3>아직 생성된 보고서가 없습니다</h3><p>키워드나 기사 본문을 입력하면<br />이곳에 보고서 초안이 표시됩니다.</p></div>}
+  </section>
+}
+
+function SourceList({ sources }) {
+  return <section className="source-list"><div className="source-list-head"><h3>ㅇ 참고 출처</h3><span>{sources.length}개 · 예시 모드</span></div>{sources.length ? <div className="source-cards">{sources.map((source) => <a className="source-card" href={source.url} target="_blank" rel="noreferrer" key={source.id}><span className="source-type">{source.name}</span><strong>{source.title}</strong><span className="source-publisher">{source.publisher} · {source.date} ↗</span></a>)}</div> : <p className="no-source">선택된 검색 소스가 없습니다.</p>}</section>
+}
+
+function FileIcon() { return <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg> }
