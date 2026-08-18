@@ -62,6 +62,13 @@ function hasNonAscii(value) {
   return /[^\x00-\x7F]/.test(value)
 }
 
+function extractFormatOutline(templateAnalysis) {
+  if (!templateAnalysis) return ''
+  let source = templateAnalysis
+  try { source = JSON.parse(templateAnalysis).markdown || templateAnalysis } catch { /* raw analysis is also supported */ }
+  return String(source).split(/\r?\n/).map((line) => line.trimEnd()).filter((line) => /^(?:\s*(?:\d+\s+|[①②③④⑤⑥⑦⑧⑨⑩]|◇|ㅇ|○|\*{1,2}|-\s))/.test(line)).slice(0, 120).join('\n')
+}
+
 function createAbortSignal() {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
@@ -70,6 +77,7 @@ function createAbortSignal() {
 
 function createPrompt({ query, reportType, dateRange, sources, templateAnalysis }) {
   const sourceLabels = sources.map((source) => SOURCE_LABELS[source] || source).join(', ') || '제한 없음'
+  const formatOutline = extractFormatOutline(templateAnalysis)
   return `당신은 한국어 정책·이슈 대응 보고서 작성자입니다.
 주제 또는 원문:
 ${query}
@@ -89,7 +97,12 @@ ${KOREAN_REPORT_SKELETON}
 ${templateAnalysis ? `업로드 양식 분석 결과:
 ${templateAnalysis}
 
-반드시 업로드 양식의 제목·단위 구분·항목 기호·문단 순서를 최대한 유지하고, 원본이 사용하는 개조식 표현과 줄바꿈을 따르세요.` : '업로드된 양식 없음. 위의 공공 보고서식 개조식 구조를 기본 양식으로 사용하세요.'}
+반드시 업로드 양식의 제목·단위 구분·항목 기호·문단 순서를 최대한 유지하고, 원본이 사용하는 개조식 표현과 줄바꿈을 따르세요.
+
+업로드 양식에서 추출한 형식 골격(내용이 아니라 기호·순서만 참고):
+${formatOutline || '(기호 골격을 추출하지 못했으므로 위의 고정 골격을 사용)'}
+
+위 형식 골격의 각 줄이 시작하는 기호와 들여쓰기 수준을 그대로 유지하세요. 업로드 문서의 기존 사례·기업명·수치를 그대로 복사하지 말고, 이번 검색 결과로 교체하세요.` : '업로드된 양식 없음. 위의 공공 보고서식 개조식 구조를 기본 양식으로 사용하세요.'}
 
 각 문단은 한국 공공 보고서 문체로 작성하고, 근거가 있는 문장 뒤에 검색 출처 번호를 [1], [2] 형식으로 표시하세요. 확인되지 않은 사실은 단정하지 말고, 자료의 기준 시점과 불확실성을 밝혀 주세요.`
 }
@@ -198,7 +211,7 @@ export async function POST(request) {
       const citations = (result.citations || []).map((citation) => ({ ...citation, index: sourceIndexByUrl.get(normalizeUrl(citation.url)) })).filter((citation) => citation.index)
       return { ...result, citations, text: addCitationMarkers(result.text, citations) }
     })
-    return Response.json({ results: finalResults, sources: allSources })
+    return Response.json({ results: finalResults, sources: allSources, templateApplied: Boolean(templateAnalysis) })
   } catch (error) {
     return Response.json({ error: error.message || '검색 요청을 처리하지 못했습니다.' }, { status: 500 })
   }

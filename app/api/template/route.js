@@ -2,7 +2,7 @@ import { parse } from 'kordoc'
 
 export const runtime = 'nodejs'
 
-const SUPPORTED_EXTENSIONS = new Set(['hwp', 'hwpx', 'docx', 'pdf', 'xlsx', 'xls'])
+const SUPPORTED_EXTENSIONS = new Set(['hwp', 'hwpx', 'docx', 'pdf', 'xlsx', 'xls', 'txt', 'md'])
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 
 function extensionOf(filename) {
@@ -38,7 +38,9 @@ export async function POST(request) {
     if (!SUPPORTED_EXTENSIONS.has(extension)) return Response.json({ error: `지원하지 않는 파일 형식입니다. 지원 확장자: ${[...SUPPORTED_EXTENSIONS].map((item) => `.${item}`).join(', ')}` }, { status: 415 })
     if (file.size > MAX_FILE_SIZE) return Response.json({ error: '파일 크기가 20MB를 초과했습니다.' }, { status: 413 })
     const buffer = Buffer.from(await file.arrayBuffer())
-    const result = await parse(buffer)
+    const result = extension === 'txt' || extension === 'md'
+      ? { success: true, markdown: buffer.toString('utf8'), blocks: [], metadata: {} }
+      : await parse(buffer)
     if (!result?.success) return Response.json({ error: `${filename} 분석에 실패했습니다. ${result?.error?.message || result?.error || '문서 내용을 읽을 수 없습니다.'}` }, { status: 422 })
     return Response.json({ success: true, analysis: createTemplateAnalysis(result, filename, extension) })
   } catch (error) {
